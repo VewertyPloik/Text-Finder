@@ -3,43 +3,116 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Text Search Highlighter</title>
+<title>Text Finder / Highlighter</title>
 <style>
-  body { font-family: Arial, sans-serif; padding: 20px; background: #f0f0f0; }
+  body { font-family: monospace; padding: 20px; background: #f0f0f0; }
   textarea { width: 100%; height: 150px; margin-bottom: 10px; }
   input[type="text"] { width: 200px; }
-  button { margin-left: 10px; }
-  .highlight { background-color: #00f0ff; color: #000; }
-  #results { white-space: pre-wrap; background: #fff; padding: 10px; border: 1px solid #ccc; margin-top: 10px; }
+  button { margin-left: 10px; margin-top: 5px; }
+  #results { white-space: pre-wrap; background: #fff; padding: 10px; border: 1px solid #ccc; margin-top: 10px; max-height: 300px; overflow-y: scroll; font-family: monospace; position: relative; }
+  .highlight { background-color: #ADD8E6; } /* light blue */
+  #buttons { margin-top: 10px; }
 </style>
 </head>
 <body>
 
-<h2>Text Search Highlighter</h2>
+<h2>Text Finder </h2>Highlighter</h2>
 
 <textarea id="textInput" placeholder="Paste your text here..."></textarea><br>
 
-<input type="text" id="searchInput" placeholder="Word to search">
-<button onclick="searchWord()">Highlight</button>
+<input type="text" id="searchInput" placeholder="Word to highlight">
+<button onclick="highlightWord()">Highlight</button>
+<button onclick="clearText()">Clear</button>
+<button onclick="copyText()">Copy</button>
 
-<h3>Highlighted Text:</h3>
-<div id="results"></div>
+<h3>Occurrences: <span id="count">0</span></h3>
+<div id="buttons"></div>
+<div id="results" contenteditable="true"></div>
 
 <script>
-function searchWord() {
-    const text = document.getElementById('textInput').value;
+function highlightWord() {
+    const resultsDiv = document.getElementById('results');
     const word = document.getElementById('searchInput').value.trim();
+    const text = document.getElementById('textInput').value;
 
     if (!word) {
-        alert("Please enter a word to search!");
+        alert("Enter a word to highlight!");
         return;
     }
 
-    // Use regex with word boundaries to match full words, case-insensitive
-    const regex = new RegExp(`\\b(${word})\\b`, 'gi');
-    const highlighted = text.replace(regex, '<span class="highlight">$1</span>');
+    // Set text exactly as pasted
+    resultsDiv.textContent = text;
 
-    document.getElementById('results').innerHTML = highlighted;
+    const regex = new RegExp(`\\b${word}\\b`, 'gi');
+    let count = 0;
+    const spans = [];
+
+    // Create Range objects for each occurrence
+    let match;
+    let offset = 0;
+    while ((match = regex.exec(text)) !== null) {
+        count++;
+        spans.push({start: match.index, end: match.index + match[0].length});
+    }
+
+    document.getElementById('count').textContent = count;
+
+    // Remove previous highlights
+    removeHighlights(resultsDiv);
+
+    // Highlight visually by wrapping each occurrence in a <span> temporarily
+    spans.reverse().forEach(s => {
+        const range = document.createRange();
+        const textNode = resultsDiv.firstChild;
+        if (textNode) {
+            range.setStart(textNode, s.start);
+            range.setEnd(textNode, s.end);
+            const span = document.createElement('span');
+            span.className = 'highlight';
+            range.surroundContents(span);
+        }
+    });
+
+    // Scroll buttons
+    const buttonsDiv = document.getElementById('buttons');
+    buttonsDiv.innerHTML = '';
+    const highlights = resultsDiv.querySelectorAll('.highlight');
+    highlights.forEach((span, i) => {
+        const btn = document.createElement('button');
+        btn.textContent = `Scroll to occurrence ${i+1}`;
+        btn.onclick = () => {
+            span.scrollIntoView({behavior: 'smooth', block: 'center'});
+        };
+        buttonsDiv.appendChild(btn);
+    });
+}
+
+function removeHighlights(container) {
+    const spans = container.querySelectorAll('.highlight');
+    spans.forEach(span => {
+        const parent = span.parentNode;
+        while(span.firstChild) parent.insertBefore(span.firstChild, span);
+        parent.removeChild(span);
+    });
+}
+
+function clearText() {
+    document.getElementById('results').textContent = '';
+    document.getElementById('textInput').value = '';
+    document.getElementById('searchInput').value = '';
+    document.getElementById('count').textContent = 0;
+    document.getElementById('buttons').innerHTML = '';
+}
+
+function copyText() {
+    const resultsDiv = document.getElementById('results');
+    const temp = document.createElement('textarea');
+    temp.value = resultsDiv.textContent;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    document.body.removeChild(temp);
+    alert('Text copied!');
 }
 </script>
 
