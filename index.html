@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Text Search Highlighter</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; background: #f0f0f0; }
+  textarea { width: 100%; height: 150px; margin-bottom: 10px; }
+  input[type="text"] { width: 200px; }
+  button { margin-left: 10px; }
+  .highlight { background-color: #00f0ff; color: #000; }
+  #results { white-space: pre-wrap; background: #fff; padding: 10px; border: 1px solid #ccc; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h2>Text Search Highlighter</h2>
+
+<textarea id="textInput" placeholder="Paste your text here..."></textarea><br>
+
+<input type="text" id="searchInput" placeholder="Word to search">
+<button onclick="searchWord()">Highlight</button>
+
+<h3>Highlighted Text:</h3>
+<div id="results"></div>
+
+<script>
+function searchWord() {
+    const text = document.getElementById('textInput').value;
+    const word = document.getElementById('searchInput').value.trim();
+
+    if (!word) {
+        alert("Please enter a word to search!");
+        return;
+    }
+
+    // Use regex with word boundaries to match full words, case-insensitive
+    const regex = new RegExp(`\\b(${word})\\b`, 'gi');
+    const highlighted = text.replace(regex, '<span class="highlight">$1</span>');
+
+    document.getElementById('results').innerHTML = highlighted;
+}
+</script>
+
+</body>
+</html>
